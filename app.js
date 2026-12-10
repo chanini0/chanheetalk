@@ -28,7 +28,7 @@ const D = { ai_name: '임찬희', user_name: '하니', timezone: 'Asia/Seoul',
     max_chat_replies_per_day: 60, max_letter_replies: 5, memory_every: 40, memory_chars: 600, history: 30, history_days: 3 };
 
 let S = norm(), cfg = {}, cfgOk = false, tab = 'chat', shown = 200, running = false, again = false, failed = false, typing = false,
-    timer = null, saving = Promise.resolve(), avUrl = '', busy = '', openL = null, mask = true;
+    timer = null, saving = Promise.resolve(), avUrl = '', busy = '', openL = null, mask = true, newPhoto = '';
 const dirty = new Set(), app = $('#app');
 const gv = k => { const v = gp(cfg, k); return v != null && v !== '' && !(Array.isArray(v) && !v.length) ? v : (gp(D, k) ?? ''); };
 const aiName = () => cfg.ai_name || D.ai_name, userName = () => cfg.user_name || D.user_name;
@@ -302,7 +302,7 @@ function renderSettings() {
     const left = Math.max(0, +gv('memory_every') - S.chat.filter(r => r.at > (mem.upto || '')).length);
     const log = [...(S.memory_log || [])].reverse();
     main.innerHTML = `<header><b>설정</b></header><div class="pg" id="sp">
-<details open><summary>프로필</summary>${I('ai_name', 'AI 이름')}${I('user_name', 'AI가 나를 부르는 이름')}<div class="avset">${av()}<button id="ph" class="pr">프사 고르기</button></div><input type="hidden" data-k="ai_photo" data-t="str" value="${esc(cfg.ai_photo || '')}"><input type="file" id="pf" accept="image/*" hidden>${I('timezone', '시간대 (예: Asia/Seoul)')}</details>
+<details open><summary>프로필</summary>${I('ai_name', 'AI 이름')}${I('user_name', 'AI가 나를 부르는 이름')}<div class="avset">${av()}<button id="ph" class="pr">프사 고르기</button></div><input type="hidden" data-k="ai_photo" data-t="str" value="${esc(newPhoto || cfg.ai_photo || '')}"><input type="file" id="pf" accept="image/*" hidden>${I('timezone', '시간대 (예: Asia/Seoul)')}</details>
 <details><summary>프롬프트</summary><p><small>{ai} {user} 는 이름으로 바뀌어요</small></p>${PF.map(([k, l, h, ph, r]) => T('prompt.' + k, l, h, ph, 'str', r)).join('')}</details>
 <details><summary>AI</summary>${T('models.main', '편지용 모델', "Google AI Studio의 모델 목록에서 이름을 복사해 넣으세요. 한 줄에 하나, 위에서부터 시도해요", 'gemini-…', 'lines', 3)}${T('models.light', '메시지용 모델', '메시지·답글·기억 정리에 써요', 'gemini-…', 'lines', 3)}
 ${O('think.chat', '생각 단계 (메시지)', THINK)}${O('think.letter', '생각 단계 (편지)', THINK)}<small>높을수록 깊지만 느리고 무료 한도를 빨리 써요</small>
@@ -322,20 +322,20 @@ ${N('max_chat_replies_per_day', '하루 답장 한도')}${N('max_letter_replies'
         const c = e.target.parentNode.querySelector('.ct'); if (c) c.textContent = e.target.value.length + '자';
     });
     sp_.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.k; if (k && e.target.tagName === 'SELECT') { dirty.add(k); bar(); } });
-    $('#rv').onclick = () => { dirty.clear(); renderSettings(); };
+    $('#rv').onclick = async () => { dirty.clear(); newPhoto = ''; await setAv(); renderSettings(); };
     $('#sv').onclick = async () => {
         const vals = {};
         $$('[data-k]', sp_).forEach(e => { if (cfgOk && !dirty.has(e.dataset.k)) return; const v = conv(e); if (v !== null) vals[e.dataset.k] = v; });
         try {
             cfg = await Core.modifyJSON('data/config.json', {}, d => { for (const k in vals) sp(d, k, vals[k]); }, '설정');
-            cfgOk = true; dirty.clear(); toast('저장했어요'); await setAv(); renderSettings();
+            cfgOk = true; dirty.clear(); newPhoto = ''; toast('저장했어요'); await setAv(); renderSettings();
         } catch (e) { fail(e); }
     };
     $('#ph').onclick = () => $('#pf').click();
     $('#pf').onchange = async e => {
         const f = e.target.files[0]; if (!f) return;
         toast('올리는 중…');
-        try { const r = await Core.uploadImage(f, 'profile'); $('[data-k="ai_photo"]').value = r.path; avUrl = r.url; dirty.add('ai_photo'); renderSettings(); $('#sb').hidden = false; } catch (er) { fail(er); }
+        try { const r = await Core.uploadImage(f, 'profile'); newPhoto = r.path; avUrl = r.url; dirty.add('ai_photo'); renderSettings(); $('#sb').hidden = false; } catch (er) { fail(er); }
     };
     $('#ms').onclick = () => { const v = $('#mem').value; mut(d => { d.memory = Object.assign({}, d.memory, { summary: v, edited: true, at: stamp() }); }, '기억 수정').then(() => toast('저장했어요')); };
     $('#mr').onclick = () => runBusy('memory', {}, 'memory');
