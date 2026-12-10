@@ -63,3 +63,4 @@ label{display:block;margin-top:12px;font-size:13px;font-weight:600}label small{d
 .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .it{padding:9px 4px;border-bottom:1px solid var(--ln);cursor:pointer;white-space:pre-wrap;word-break:break-word}
 .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row2 button{background:var(--ai);border-radius:10px;border:1px solid var(--ln)}
+[hidden]{display:none!important}
