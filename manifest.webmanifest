@@ -1,0 +1,10 @@
+{
+  "name": "톡",
+  "short_name": "톡",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#b2c7da",
+  "theme_color": "#b2c7da",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }]
+}
