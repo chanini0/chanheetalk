@@ -3,17 +3,21 @@
 #   GEMINI_API_KEY      : Google AI Studio 에서 받은 키
 #   GEMINI_API_KEY_2~_4 : (있으면) 한도 찼을 때 차례로 쓰는 서브 키
 #   VAULT_KEY           : 사이트 설정 화면에서 만든 열쇠 (데이터 암호화)
+#   VAPID_PRIVATE_KEY   : (알림을 쓸 때) 알림 서명 키
 name: ai
 
 on:
+  schedule:
+    # 한국 시간 낮 10시~밤 9시, 매시 17분쯤에 선톡을 보낼지 살펴봄 (GitHub 사정으로 몇 분 늦을 수 있음)
+    - cron: '17 1-12 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'chat = 답장 · letter = 오늘 편지 · reply = 편지 답글 · memory = 기억 다시 정리'
+        description: 'chat = 답장 · letter = 오늘 편지 · reply = 편지 답글 · memory = 기억 다시 정리 · ping = 먼저 톡 보내기'
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory]
+        options: [chat, letter, reply, memory, ping]
       date:
         description: '편지 날짜 YYYY-MM-DD (비우면 오늘)'
         required: false
@@ -43,7 +47,8 @@ jobs:
       GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
       GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
       VAULT_KEY: ${{ secrets.VAULT_KEY }}
-      MODE: ${{ inputs.mode }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      MODE: ${{ inputs.mode || 'ping' }}
       DAY: ${{ inputs.date }}
       FORCE: ${{ inputs.force }}
     steps:
@@ -51,7 +56,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q cryptography
+      - run: pip install -q cryptography pywebpush
 
       - name: 만들기
         run: |
@@ -77,3 +82,9 @@ jobs:
             sleep $((i * 3))
           done
           exit 1
+
+      - name: 알림
+        continue-on-error: true
+        run: |
+          [ -f "$RUNNER_TEMP/patch.json" ] || exit 0
+          python .github/scripts/ai.py notify "$RUNNER_TEMP/patch.json"
