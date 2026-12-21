@@ -64,3 +64,74 @@ label{display:block;margin-top:12px;font-size:13px;font-weight:600}label small{d
 .it{padding:9px 4px;border-bottom:1px solid var(--ln);cursor:pointer;white-space:pre-wrap;word-break:break-word}
 .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row2 button{background:var(--ai);border-radius:10px;border:1px solid var(--ln)}
 [hidden]{display:none!important}
+/* 딸기초코 슈가바니즈 테마 */
+:root[data-theme=choco]{--bg:#ffdee8;--me:#ffcddb;--ai:#fff;--tx:#897164;--sub:#b08f80;--pn:#ffeaf0;--ln:#bf978455;--ac:#bf9784}
+[data-theme=choco] header{background:#bf9784;color:#fff;border:0}
+[data-theme=choco] #msgs{background:#ffdee8 url(bg.png) center top/cover no-repeat}
+[data-theme=choco] .bub{border:2px solid #897164;color:#897164;border-radius:18px}
+[data-theme=choco] .me .bub{background:#ffcddb;color:#897164}
+[data-theme=choco] .bub.pic{border-radius:14px}
+[data-theme=choco] .dl{background:#bf978466;color:#897164}
+[data-theme=choco] #bar{background:#ffdee8;border-top:0}
+[data-theme=choco] #bar textarea{border:2px solid #bf9784}
+[data-theme=choco] #pl{background:#fff;color:#897164}
+[data-theme=choco] #sd{background:#897164;color:#fff}
+[data-theme=choco] nav button.on{color:#897164}
+[data-theme=choco] .pr{background:#897164}
+@media(prefers-color-scheme:dark){
+:root[data-theme=choco]{--bg:#2b2024;--me:#b86a84;--ai:#3b2d33;--tx:#f5e6ec;--sub:#c9a9b6;--pn:#34262c;--ln:#fff2;--ac:#e39ab5}
+[data-theme=choco] header{background:#6d5448}
+[data-theme=choco] #msgs{background:#2b2024}
+[data-theme=choco] .bub{border-color:#e0c0cc77;color:#f5e6ec}
+[data-theme=choco] .me .bub{background:#b86a84;color:#fff}
+[data-theme=choco] #bar{background:#2b2024}
+[data-theme=choco] #pl{background:#3b2d33;color:#f5e6ec}
+[data-theme=choco] #sd{background:#e39ab5;color:#2b2024}
+[data-theme=choco] nav button.on{color:#e39ab5}
+[data-theme=choco] .pr{background:#b86a84}
+}
+
+/* 버디버디 (2000년대 메신저) */
+:root[data-theme=buddy]{--bg:#d4d0c8;--me:#fff;--ai:#fff;--tx:#000;--sub:#555;--pn:#d4d0c8;--ln:#808080;--ac:#000080}
+[data-theme=buddy] body{background:#008080;font:13px/1.5 "Gulim","굴림","Dotum","돋움","Apple SD Gothic Neo",sans-serif}
+[data-theme=buddy] header{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;border:0;min-height:30px;padding:3px 6px;font-weight:700}
+[data-theme=buddy] header .av{display:none}
+[data-theme=buddy] .who b::before{content:"● ";color:#7fff7f}
+[data-theme=buddy] .who b::after{content:"님과의 대화"}
+[data-theme=buddy] header button{background:#d4d0c8;color:#000;border:2px solid;border-color:#fff #404040 #404040 #fff;padding:0 6px;font-size:13px;line-height:20px;border-radius:0;margin-left:3px}
+[data-theme=buddy] #msgs{background:#fff;margin:4px;border:2px solid;border-color:#808080 #fff #fff #808080;padding:6px}
+[data-theme=buddy] .row,[data-theme=buddy] .row.me{display:flex;align-items:baseline;justify-content:flex-start;gap:6px;margin:1px 0}
+[data-theme=buddy] .avs,[data-theme=buddy] .nm{display:none}
+[data-theme=buddy] .col,[data-theme=buddy] .me .col{max-width:none;flex:1;align-items:flex-start;order:1}
+[data-theme=buddy] time{order:2;font-size:10px;color:#999}
+[data-theme=buddy] .rt{order:3}
+[data-theme=buddy] .bub,[data-theme=buddy] .me .bub{background:none;border:0;border-radius:0;padding:0;color:#000}
+[data-theme=buddy] .bub[data-n]::before{content:attr(data-n) " : ";font-weight:700;color:#c0006b}
+[data-theme=buddy] .me .bub[data-n]::before{color:#0000cc}
+[data-theme=buddy] .bub.pic,[data-theme=buddy] .bub.card{border:2px solid;border-color:#808080 #fff #fff #808080}
+[data-theme=buddy] .bub.pic::before,[data-theme=buddy] .bub.card::before{content:none!important}
+[data-theme=buddy] .card{background:#f4f4f4;color:#555}
+[data-theme=buddy] .fv{position:static;margin-left:4px}
+[data-theme=buddy] .dl{background:none;color:#808080;width:auto;text-align:left;border-radius:0;padding:0;margin:8px 0 4px;font-size:12px}
+[data-theme=buddy] .dl::before,[data-theme=buddy] .dl::after{content:"── "}
+[data-theme=buddy] .dots{display:block;padding:0}
+[data-theme=buddy] .dots i{display:none}
+[data-theme=buddy] .dots::after{content:"상대방이 입력 중입니다…";color:#808080}
+[data-theme=buddy] .chip{background:none;border:1px dotted #808080;border-radius:0;color:#808080}
+[data-theme=buddy] .hl .bub,[data-theme=buddy] .hl .chip{outline:0;background:#ffff99}
+[data-theme=buddy] #bar{background:#d4d0c8;border:0;padding:4px;gap:4px;align-items:stretch}
+[data-theme=buddy] #bar textarea{border-radius:0;border:2px solid;border-color:#808080 #fff #fff #808080;background:#fff;color:#000}
+[data-theme=buddy] #bar button{border-radius:0;width:auto;min-width:48px;height:auto;border:2px solid;border-color:#fff #404040 #404040 #fff;background:#d4d0c8;color:#000;font-size:0;padding:0 8px}
+[data-theme=buddy] #pl::after{content:"사진";font-size:13px}
+[data-theme=buddy] #sd::after{content:"전송";font-size:13px;font-weight:700}
+[data-theme=buddy] nav{background:#d4d0c8;border-top:2px solid #fff}
+[data-theme=buddy] nav button{border:2px solid;border-color:#fff #404040 #404040 #fff;margin:3px;background:#d4d0c8;color:#000;font-size:13px;padding:7px 0}
+[data-theme=buddy] nav button.on{border-color:#404040 #fff #fff #404040;font-weight:700;color:#000}
+[data-theme=buddy] .lc,[data-theme=buddy] details,[data-theme=buddy] .mc{background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;border-radius:0}
+[data-theme=buddy] input,[data-theme=buddy] textarea,[data-theme=buddy] select{border-radius:0;border:2px solid;border-color:#808080 #fff #fff #808080;background:#fff;color:#000}
+[data-theme=buddy] .pr,[data-theme=buddy] .row2 button,[data-theme=buddy] .mn button,[data-theme=buddy] .wiz button,[data-theme=buddy] .wide{border-radius:0;border:2px solid;border-color:#fff #404040 #404040 #fff;background:#d4d0c8;color:#000}
+[data-theme=buddy] .paper,[data-theme=buddy] .rp,[data-theme=buddy] .sb{border-radius:0}
+[data-theme=buddy] .paper{font-family:inherit;line-height:1.8}
+[data-theme=buddy] #toast{border-radius:0;background:#ffffe1;color:#000;border:1px solid #000}
+[data-theme=buddy] .bub.card{width:auto;aspect-ratio:auto;flex-direction:row;gap:6px;padding:3px 8px;justify-content:flex-start}
+[data-theme=buddy] .card span{font-size:15px}
