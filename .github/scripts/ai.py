@@ -13,6 +13,7 @@ import argparse
 import base64
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -127,6 +128,7 @@ DEFAULTS = {
     'memory_chars': 600,
     'history': 30,
     'history_days': 3,
+    'ping_enabled': True, 'ping_max_per_day': 3, 'ping_from': 10, 'ping_to': 22, 'ping_chance': 0.22, 'ping_gap_hours': 1.5,
 }
 
 
@@ -535,20 +537,132 @@ def apply(store, patch):
     return store
 
 
+def make_ping(store, cfg, force=False):
+    """AI가 먼저 말 걸기 (정해진 시간대 · 하루 횟수 · 간격 · 확률을 지킴. force 면 무시)"""
+    t = now()
+    day = t.strftime('%Y-%m-%d')
+    rows = store['chat']
+    if not force:
+        if not C(cfg, 'ping_enabled'):
+            print('선톡이 꺼져 있어요.')
+            return None
+        if not (int(C(cfg, 'ping_from')) <= t.hour < int(C(cfg, 'ping_to'))):
+            print('선톡 시간대가 아니에요.')
+            return None
+        if len({r['at'] for r in rows if r.get('first') and r['at'][:10] == day}) >= int(C(cfg, 'ping_max_per_day')):
+            print('오늘 선톡 횟수를 다 썼어요.')
+            return None
+        if rows:
+            last = rows[-1]
+            if last['from'] == 'me':
+                print('답장 대기 중이라 건너뛰어요.')
+                return None
+            if (t - datetime.fromisoformat(last['at'])).total_seconds() / 3600 < float(C(cfg, 'ping_gap_hours')):
+                print('방금 대화해서 건너뛰어요.')
+                return None
+            waiting = set()
+            for r in reversed(rows):
+                if r['from'] == 'me':
+                    break
+                if r.get('first'):
+                    waiting.add(r['at'])
+            if len(waiting) >= 2:
+                print('답 없는 선톡이 이어져서 쉬어요.')
+                return None
+        if random.random() > float(C(cfg, 'ping_chance')):
+            print('이번엔 보내지 않아요.')
+            return None
+    u = C(cfg, 'user_name')
+    prompt = (fix_josa(f"지금은 {date_label(day)} {t.strftime('%H:%M')}. {u}이(가) 아무 말도 하지 않았지만, 네가 {u}이(가) 생각나서 먼저 메신저로 말을 걸어.\n"
+                       "마지막 대화에서 이어지는 얘기, 오늘 있을 법한 일상, 안부 중에서 자연스러운 화제로 말을 걸어. "
+                       "답장을 재촉하거나 왜 답이 없냐는 말은 하지 마.\n\n") +
+              f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
+              f"# 최근 편지\n{clip((store['letters'].get(max(store['letters'] or [''])) or {}).get('body'), 400) or '(없음)'}\n\n"
+              f"# 최근 대화\n{history(store, cfg) or '(아직 없음)'}\n\n"
+              f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
+              f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
+              f"{names(cfg, P(cfg, 'photo', PHOTO_RULE))}")
+    text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
+                         think_level=think(cfg, 'chat'))
+    at = stamp()
+    return {'chat': [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)]}
+
+
+def run_ping(a):
+    """예약 실행에서 부름: 조건이 안 맞거나 문제가 생겨도 조용히 끝냄 (직접 실행 force 일 때만 오류를 그대로 보임)"""
+    global TZ
+    try:
+        cfg = load(CONFIG, None) or {}
+        if not cfg:
+            print('설정이 아직 없어요.')
+            return
+        try:
+            TZ = ZoneInfo(C(cfg, 'timezone'))
+        except Exception:
+            pass
+        patch = make_ping(load_store(), cfg, a.force)
+    except SystemExit as e:
+        if a.force:
+            raise
+        print('선톡 건너뜀:', (str(e.code or '').splitlines() or [''])[0][:80])
+        return
+    except Exception as e:
+        if a.force:
+            raise
+        print('선톡 건너뜀:', type(e).__name__)
+        return
+    if patch and a.out:
+        write_plain(a.out, patch)
+        print('만들었어요.')
+
+
+def notify(cfg, patch):
+    """저장이 끝난 뒤 폰에 알림 보내기 (알림을 켠 경우에만). 실패해도 대화에는 영향 없음."""
+    sub, key = cfg.get('push_sub'), (os.environ.get('VAPID_PRIVATE_KEY') or '').strip()
+    if not sub or not key or not patch:
+        return
+    if patch.get('letter'):
+        body = '편지가 도착했어요'
+    elif patch.get('reply'):
+        body = '편지에 답글이 달렸어요'
+    else:
+        ai = [r for r in patch.get('chat') or [] if r.get('from') == 'ai' and (r.get('text') or '').strip()]
+        if not ai:
+            return
+        t = ai[0]['text'].strip()
+        body = '사진을 보냈어요' if re.match(r'^\(\s*사진\s*[:：]', t) else clip(t, 60)
+    try:
+        from pywebpush import webpush
+        webpush(subscription_info=sub, data=json.dumps({'title': C(cfg, 'ai_name'), 'body': body}, ensure_ascii=False),
+                vapid_private_key=key, vapid_claims={'sub': 'mailto:chanini0@users.noreply.github.com'}, ttl=3600)
+        print('알림을 보냈어요.')
+    except Exception as e:
+        print('알림 실패:', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
+
+
 def main():
     global TZ
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'notify', 'ping'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--out')
     a = ap.parse_args()
+    if a.mode == 'ping':
+        return run_ping(a)
     cfg = load(CONFIG, None) or {}
     try:
         TZ = ZoneInfo(C(cfg, 'timezone'))
     except Exception:
         pass
+    if a.mode == 'notify':
+        try:
+            with open(a.patch, encoding='utf-8') as f:
+                notify(cfg, json.load(f))
+        except (OSError, TypeError, ValueError):
+            pass
+        return
     if a.mode == 'apply':
         try:
             with open(a.patch, encoding='utf-8') as f:
