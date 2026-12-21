@@ -617,27 +617,40 @@ def run_ping(a):
 
 
 def notify(cfg, patch):
-    """저장이 끝난 뒤 폰에 알림 보내기 (알림을 켠 경우에만). 실패해도 대화에는 영향 없음."""
+    """저장이 끝난 뒤 폰에 알림 보내기 (알림을 켠 경우에만). 말풍선마다 알림 하나. 실패해도 대화에는 영향 없음."""
     sub, key = cfg.get('push_sub'), (os.environ.get('VAPID_PRIVATE_KEY') or '').strip()
     if not sub or not key or not patch:
         return
     if patch.get('letter'):
-        body = '편지가 도착했어요'
+        bodies = ['편지가 도착했어요']
     elif patch.get('reply'):
-        body = '편지에 답글이 달렸어요'
+        bodies = ['편지에 답글이 달렸어요']
     else:
-        ai = [r for r in patch.get('chat') or [] if r.get('from') == 'ai' and (r.get('text') or '').strip()]
-        if not ai:
-            return
-        t = ai[0]['text'].strip()
-        body = '사진을 보냈어요' if re.match(r'^\(\s*사진\s*[:：]', t) else clip(t, 60)
+        bodies = []
+        for r in patch.get('chat') or []:
+            t = (r.get('text') or '').strip()
+            if r.get('from') == 'ai' and t:
+                bodies.append('사진을 보냈어요' if re.match(r'^\(\s*사진\s*[:：]', t) else clip(t, 60))
+    if not bodies:
+        return
     try:
         from pywebpush import webpush
-        webpush(subscription_info=sub, data=json.dumps({'title': C(cfg, 'ai_name'), 'body': body}, ensure_ascii=False),
-                vapid_private_key=key, vapid_claims={'sub': 'mailto:chanini0@users.noreply.github.com'}, ttl=3600)
-        print('알림을 보냈어요.')
     except Exception as e:
-        print('알림 실패:', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
+        print('알림 도구를 못 불러왔어요:', type(e).__name__)
+        return
+    sent = 0
+    for n, body in enumerate(bodies[:8]):
+        try:
+            webpush(subscription_info=sub, data=json.dumps({'title': C(cfg, 'ai_name'), 'body': body}, ensure_ascii=False),
+                    vapid_private_key=key, vapid_claims={'sub': 'mailto:chanini0@users.noreply.github.com'}, ttl=3600)
+            sent += 1
+        except Exception as e:
+            print('알림 실패:', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
+            break
+        if n < len(bodies[:8]) - 1:
+            time.sleep(1)
+    if sent:
+        print(f'알림을 {sent}개 보냈어요.')
 
 
 def main():
